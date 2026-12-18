@@ -1,0 +1,52 @@
+const extraIndex=Object.fromEntries(extraLabs.map((x,i)=>[x[0],i+18]))
+function mcount(){return masterChapters.filter(x=>D['master'+x.id]).length}
+function nextMaster(){return studyOrder.map(i=>masterChapters[i]).find(x=>!D['master'+x.id])||masterChapters[0]}
+const moduleOrder=[0,1,2,3,4,5,6,7,8,9,10,11]
+const levelLabels=['Foundation','Analytics','Interview core','Engineering']
+const phaseFor=m=>m<=3?0:m<=6?1:m<=8?2:3
+function masterList(){show(heading('Learning academy','Start from fundamentals. Read the worked lesson, reproduce the code, solve the independent assignment, then attempt the graded lab. Track your mastery in the Skill checks.')+
+ '<div class="path-strip">'+['FOUNDATION','ANALYTICS & DSA','DATA SCIENCE','PRODUCTION AI'].map((s,i)=>'<button onclick="document.getElementById(\'section'+[0,2,7,9][i]+'\').scrollIntoView({behavior:\'smooth\'})">'+ic(['book-open','chart-no-axes-column','brain','server'][i])+s+'</button>').join('')+'</div>'+syllabus()+syllabusMap()+
+ moduleOrder.map(m=>{let a=masterChapters.filter(c=>c.module===m),done=a.filter(c=>D['master'+c.id]).length
+ return '<section id="section'+m+'" class="module-section">'+topRow('<div><div class="cap">'+stages[m][1]+'</div><h2>'+esc(stages[m][0])+'</h2></div>',pill(done+' / '+a.length+' detailed'))+'<div class="grid">'+a.map(c=>card(topRow(pill(['Foundation','Core','Advanced','Production'][phaseFor(m)]),D['master'+c.id]?pill('Completed'):pill('Study'))+'<h3>'+esc(c.title)+'</h3><small>Concepts • worked example • code • assignment</small><div class="wrap tabs">'+btn('Open chapter '+ic('arrow-right'),'masterOpen('+c.id+')','primary')+'</div>')).join('')+'</div></section>'}).join(''))}
+function proseNotes(s){return s.split('\n').filter(Boolean).map(p=>p.startsWith('## ')?'<h2>'+esc(p.slice(3))+'</h2>':'<p>'+esc(p)+'</p>').join('')}
+function chapterLabs(c){let old=c.old,m=c.module
+ let rows=[]
+ if(m===1&&[8,10,11,12].includes(old))rows=sql.map((v,i)=>[0,i,v[0]]).filter(x=>({8:[0,1,2,3],10:[4,5,6,7,8],11:[9,10,13,16],12:[11,12,14,15,17,18,19,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59]}[old]).includes(x[1]))
+ if(m===1&&!rows.length)rows=[[0,first(0),sql[first(0)][0]],[0,60,sql[60][0]],[0,100,sql[100][0]]];
+ if([0,4,5,7,8,9].includes(m))rows=py.map((v,i)=>[1,i,v[0]]).filter(x=>iMatch(m,old,x[1])).slice(0,12)
+ return rows.length?card('<h3>Graded practice</h3><small>Run the local test fixtures.</small>'+btn('All graded exercises','go(2,'+(m===1?0:1)+')','link')+rows.map(([k,i,t])=>line(btn(esc(t),'lab('+k+','+i+')','plain'),k?'Python':'SQL',D[(k?'p':'s')+i]?pill('Passed'):pill('Attempt'))).join('')):''
+}
+function iMatch(m,old,i){if(i<18)return labStage(1,i)===m;let b=extraLabs[i-18][0];let a=drillPrep(b);return bank[b][0]===m&&Math.abs(a-old)<=3}
+function masterOpen(i){if(tab!==11)go(11);let c=masterChapters[i];if(!c)return;save('lastMaster',i);scrollTo(0,0)
+ show(btn('← Learning academy','go(11)','back')+heading(esc(c.title),stages[c.module][1]+' • Study order '+(studyOrder.indexOf(i)+1)+' / '+masterChapters.length)+'<div class="academy-layout"><article class="stack">'+card('<div class="lesson-content">'+proseNotes(c.notes)+'</div>')+card('<h2>Code walkthrough</h2><p>Read the code once, type it yourself and predict the output. Python, SQL, Excel/DAX and terminal examples require the matching tool or environment.</p><div class="codepanel"><button onclick="navigator.clipboard?.writeText(masterChapters['+i+'].code).then(()=>toast(\'Copied\')).catch(()=>toast(\'Select the code to copy\'))" class="soft">'+ic('copy')+' Copy</button><pre>'+esc(c.code)+'</pre></div>')+card('<h2>Independent assignment</h2><p>'+esc(c.exercise)+'</p>'+field('masteranswer'+i,'Solve here before opening the answer…')+'<details><summary>Worked solution & reasoning</summary><p>'+esc(c.answer)+'</p></details>'+btn(D['master'+i]?'Completed · reopen':'Mark studied',"mark('master"+i+"',!D['master"+i+"']);masterOpen("+i+")",'primary')+'<p class="hint">Completing reading is self-reported. Graded labs and exams verify a separate outcome.</p>')+topRow(studyOrder.indexOf(i)>0?btn('← Previous','masterOpen('+studyOrder[studyOrder.indexOf(i)-1]+')','soft'):'',studyOrder.indexOf(i)<studyOrder.length-1?btn('Next chapter →','masterOpen('+studyOrder[studyOrder.indexOf(i)+1]+')','primary'):btn('Skill checks →','go(12)','primary'))+'</article><aside class="study-side stack">'+card('<h3>Study resources</h3>'+chapterVideos(c)+'<p>'+link('Reference documentation',stages[c.module][3])+'</p>'+btn('Quick revision card','lesson('+c.old+')','soft')+'<h3>Company skill fit</h3><p></p>'+tags(stages[c.module][2]))+chapterLabs(c)+card('<h3>Personal notebook</h3>'+field('masternote'+i,'Write your own dry run or doubt…')+btn(D['masterrev'+i]?'Remove revision flag':'Flag for revision',"save('masterrev"+i+"',!D['masterrev"+i+"']);masterOpen("+i+")",'soft'))+'</aside></div>')
+}
+const exams=[
+['Analyst placement check',[0,1,2,3],20,'Python, SQL, BI and statistics'],
+['Technical placement check',[4,5,6],20,'DSA, algorithms, OS, CN, OOPS, Git and aptitude'],
+['Data Scientist check',[3,7],16,'Probability, math, modelling and evaluation'],
+['Engineering stretch check',[5,8,9,10],20,'Algorithms, data engineering, AI and production systems']
+]
+let examState=null
+function assessment(){show(heading('Skill checks','Timed original concept assessments with scores, review and explanations. Test coding separately in the graded labs.')+'<div class="grid">'+exams.map(([t,k,n,d],i)=>card('<h2>'+t+'</h2><p>'+d+'</p><small>'+Math.min(n,L.filter(l=>k.includes(l[8])).length)+' questions • '+Math.min(n,L.filter(l=>k.includes(l[8])).length)*90/60+' min • target ≥80%</small>'+btn('Start timed test','beginExam('+i+')','primary')+(D['exam'+i]?'<p>Last score '+D['exam'+i].score+' / '+D['exam'+i].ids.length+'</p>'+btn('Review last attempt','examReview('+i+')','soft'):'') )).join('')+'</div>'+card('<h2>Evidence dashboard</h2>'+line('Detailed chapters read',mcount()+' / '+masterChapters.length,pill(Math.round(100*mcount()/masterChapters.length)+'%'))+line('Executable Python/DSA labs passed',num(py,'p')+' / '+py.length,pill('Tests'))+line('Executable SQL labs passed',num(sql,'s')+' / '+sql.length,pill('Tests'))+line('Manual sheet problems',num(bank,'b')+' / '+bank.length,pill('Self check'))+line('Candidate reported PYQs',num(reported,'rep')+' / '+reported.length,pill('Reviewed'))))}
+function beginExam(i){let [t,k,n]=exams[i],arr=L.map((x,j)=>k.includes(x[8])?j:-1).filter(j=>j>=0)
+ for(let j=arr.length-1;j>0;j--){let a=Math.floor(Math.random()*(j+1));[arr[a],arr[j]]=[arr[j],arr[a]]}
+ let ids=arr.slice(0,n);examState={i,ids,order:ids.map(()=>{let a=[0,1,2];for(let j=2;j>0;j--){let k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a}),answers:{},end:Date.now()+90000*ids.length}
+ save('examDraft',examState);examScreen();clearInterval(interval);interval=setInterval(examClock,1000)
+}
+function examClock(){let e=examState;if(!e)return;let left=Math.max(0,Math.ceil((e.end-Date.now())/1000));if($('#examclock'))$('#examclock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)submitExam()}
+function examPick(i,a){examState.answers[i]=a;save('examDraft',examState);document.querySelectorAll('[data-q="'+i+'"]').forEach(b=>b.classList.toggle('active',Number(b.dataset.a)===a))}
+function examScreen(){let e=examState;show(topRow('<h1>'+exams[e.i][0]+'</h1>','<b id="examclock" class="big"></b>')+'<p>Answer each question. Leaving this screen preserves the draft; the time limit continues.</p>'+e.ids.map((id,j)=>{let x=L[id];return card('<b>'+(j+1)+'. '+esc(x[4])+'</b>'+e.order[j].map(a=>'<button data-q="'+j+'" data-a="'+a+'" class="answer '+(e.answers[j]===a?'active':'')+'" onclick="examPick('+j+','+a+')">'+esc(x[5+a])+'</button>').join(''))}).join('<p></p>')+btn('Submit test','submitExam()','primary'));examClock()}
+function submitExam(){clearInterval(interval);let e=examState;if(!e)return;e.score=e.ids.reduce((s,q,j)=>s+(e.answers[j]===0),0);e.date=date();mark('exam'+e.i,e);save('examDraft',null);examState=null;examReview(e.i)}
+function resumeExam(){if(!D.examDraft)return;examState=D.examDraft;examScreen();clearInterval(interval);interval=setInterval(examClock,1000)}
+function examReview(i){let e=D['exam'+i];if(!e)return;show(heading(exams[i][0]+' · Review','Score '+e.score+' / '+e.ids.length+' · '+Math.round(e.score/e.ids.length*100)+'%')+btn('Back to skill checks','go(12)','soft')+e.ids.map((id,j)=>card('<h3>'+esc(L[id][4])+'</h3>'+pill(e.answers[j]===0?'Correct':'Review')+'<p>Your answer: '+esc(L[id][5+e.answers[j]]??'Skipped')+'</p><p>Correct: '+esc(L[id][5])+'</p><p>'+esc(L[id][1])+'</p>'+btn('Review classroom','lesson('+id+')','link'))).join('<p></p>'))}
+function moduleJump(k){go(11);document.getElementById("section"+k)?.scrollIntoView({behavior:"smooth"})}
+
+const workshops=[
+ ['Retail analytics','01_analytics.py','Clean orders, compute sales KPIs, export an audit-ready report and chart. Build the corresponding Power BI report.'],
+ ['Repeatable SQL pipeline','02_sql_pipeline.py','Ingest versioned events into SQLite, replay safely and compute rolling revenue.'],
+ ['Train and compare churn models','03_train_ml.py','Fit chronological splits, evaluate baselines, logistic regression, forest and boosting. Save the winner.'],
+ ['Serve a trained model','04_serve_model.py','Load the artifact from workshop 3, validate requests and expose a versioned FastAPI endpoint.'],
+ ['Evidence-first document search','05_retrieval.py','Create a no-API-cost retrieval baseline with TF-IDF, citations and abstention.'],
+ ['Surface urban heat island method','06_uhi_demo.py','Pair synthetic same-date urban and rural observations, apply quality checks and compute differences.']
+]
+function workshopPanel(){return card(topRow('<h2>Hands-on build lab</h2>',pill('6 runnable scripts'))+'<p>Download or open these files in the extracted ZIP. Follow the experiment sequence and complete the extensions yourself.</p><div class="wrap"><a class="btn soft" href="workshops/how-to-study.txt" download>Workshop instructions '+ic('download')+'</a></div><div class="grid mini">'+workshops.map(([t,f,d],i)=>card('<h3>'+esc(t)+'</h3><p>'+esc(d)+'</p><a class="btn soft" href="workshops/'+f+'" download>'+ic('download')+' Code</a>'+field('workshop'+i,'Record actual output, errors and repository URL…')+btn(D['doneworkshop'+i]?'Completed':'Mark verified',"mark('doneworkshop"+i+"',!D['doneworkshop"+i+"']);portfolio()",'soft'),'inner')).join('')+'</div>')}
